@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tri-Agent 协同效能监控看板（开源离线演示版）</title>
+<style>
+  :root{--bg:#f7f4ec;--navy:#182743;--orange:#e8843c;--green:#1f8a65;--red:#d9414e;--muted:#5a6b84}
+  *{box-sizing:border-box}
+  body{margin:0;padding:28px;font:500 15px/1.5 -apple-system,"PingFang SC","Helvetica Neue",sans-serif;color:var(--navy);
+    background:var(--bg);background-image:linear-gradient(rgba(24,39,67,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(24,39,67,.04) 1px,transparent 1px);background-size:32px 32px}
+  .wrap{max-width:1120px;margin:0 auto}
+  .top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:22px}
+  .badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:var(--navy);color:#ffdc84;font-weight:700;font-size:13px}
+  h1{margin:6px 0 0;font-size:26px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:20px}
+  .card{background:#fff;border:2px solid var(--navy);border-radius:18px;padding:18px 20px;box-shadow:0 8px 20px rgba(24,39,67,.07)}
+  .k{font-size:13px;color:var(--muted);font-weight:700}
+  .v{font-size:30px;font-weight:800;margin:6px 0 4px}
+  .sub{font-size:12px;color:var(--green);font-weight:700}
+  .sub.warn{color:var(--red)}
+  .grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}
+  @media(max-width:860px){.grid2{grid-template-columns:1fr}}
+  .panel{background:#fff;border:2px solid var(--navy);border-radius:18px;padding:20px;box-shadow:0 8px 20px rgba(24,39,67,.07)}
+  .panel h2{margin:0 0 14px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #e7ecf3}
+  th{color:var(--muted);font-weight:700}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+  .ok{background:#e7f7ef;color:#146c4e}.fail{background:#fdecee;color:#c22d3b}
+  .bar-row{margin-bottom:12px}
+  .bar-head{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:5px}
+  .bar{height:10px;background:#e8edf5;border-radius:999px;overflow:hidden}
+  .fill{height:100%;border-radius:999px}
+  .tip{margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff5e8;border:1.5px solid var(--orange);font-size:13px}
+  footer{margin-top:18px;text-align:center;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <span class="badge">tri-agent-kit · 离线单文件监控看板（演示数据）</span>
+      <h1>三端 AI 协作效能总览</h1>
+    </div>
+    <div style="font-size:13px;color:var(--muted)">双击本地直接打开 · 0 后端依赖 · 数据已全量脱敏</div>
+  </div>
+
+  <div class="cards" id="kpis"></div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h2><span>最近派单与独立验货台账</span><span style="font-size:12px;color:var(--muted)">示例记录</span></h2>
+      <table>
+        <thead><tr><th>任务单</th><th>执行角色</th><th>耗时</th><th>缓存命中</th><th>验货</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <h2><span>角色分工与避坑告警</span><span style="font-size:12px;color:var(--green)">v3 稳态</span></h2>
+      <div id="bars"></div>
+      <div class="tip" id="alertBox"></div>
+    </div>
+  </div>
+  <footer>把 <code>examples/video-prompt-cards.md</code> 中的【卡 ③】发给你的 AI，即可基于真实 <code>.collab/dispatch-log.md</code> 自动生成专属实时看板。</footer>
+</div>
+<script>
+const DEMO = {
+  kpis: [
+    {k:"累计协同派单", v:"42 单", sub:"✓ 全流程留痕可追溯"},
+    {k:"上下文缓存命中率", v:"86.5%", sub:"✓ 首次读取压低 6 倍"},
+    {k:"超时沉没浪费占比", v:"2.9%", sub:"✓ 较 1.0 版 (52.3%) 直降 49.4%"},
+    {k:"免费额度分担占比", v:"41.0%", sub:"✓ 常规脚本与批量素材走免费通道"},
+  ],
+  rows: [
+    {id:"T-DEMO-01", role:"项目经理 · 拆方案", sec:"38s", cache:"84%", ok:true},
+    {id:"T-DEMO-02", role:"执行助手 · 批量初稿", sec:"64s", cache:"88%", ok:true},
+    {id:"T-DEMO-03", role:"总工程师 · 核心脚本", sec:"79s", cache:"91%", ok:true},
+    {id:"T-DEMO-04", role:"总工程师 · 独立审查", sec:"46s", cache:"89%", ok:true},
+    {id:"T-DEMO-05", role:"执行助手 · 整包渲染(反例)", sec:"300s+", cache:"—", ok:false},
+  ],
+  bars: [
+    {name:"总工程师（核心逻辑 + 独立审查）", pct:46, color:"#2e6bd6"},
+    {name:"执行助手（常规模块 + 批量素材）", pct:34, color:"#1f8a65"},
+    {name:"项目经理（规划 + 联调 + 终审）", pct:20, color:"#e8843c"},
+  ],
+  alert: "⚠️ <b>自动告警示例：</b>检测到 <code>T-DEMO-05</code> 将生成+剪辑塞进同一单触发超时。建议按【卡 ④】拆分为「3 分钟样片确认 → 分镜并发执行」两阶段。"
+};
+document.getElementById("kpis").innerHTML = DEMO.kpis.map(x =>
+  `<div class="card"><div class="k">${x.k}</div><div class="v">${x.v}</div><div class="sub">${x.sub}</div></div>`
+).join("");
+document.getElementById("rows").innerHTML = DEMO.rows.map(r =>
+  `<tr><td><code>${r.id}</code></td><td>${r.role}</td><td>${r.sec}</td><td>${r.cache}</td><td><span class="pill ${r.ok?'ok':'fail'}">${r.ok?'✓ 通过':'✕ 超时熔断'}</span></td></tr>`
+).join("");
+document.getElementById("bars").innerHTML = DEMO.bars.map(b =>
+  `<div class="bar-row"><div class="bar-head"><span>${b.name}</span><span>${b.pct}%</span></div><div class="bar"><div class="fill" style="width:${b.pct}%;background:${b.color}"></div></div></div>`
+).join("");
+document.getElementById("alertBox").innerHTML = DEMO.alert;
+</script>
+</body>
+</html>

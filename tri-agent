@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Command-line entry point for the local collaboration kit."""
+
+import argparse
+from pathlib import Path
+import sys
+
+
+sys.dont_write_bytecode = True
+
+from tri_agent_core import check_local_files, initialize, render_task_card
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Bootstrap a shared AI workspace with local Markdown files."
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    init = commands.add_parser("init", help="create missing workspace templates")
+    init.add_argument("dir", nargs="?", type=Path, default=Path("."))
+
+    card = commands.add_parser("task-card", help="print a three-part Markdown task card")
+    card.add_argument("--example", action="store_true", help="print the moon gate example")
+
+    doctor = commands.add_parser("doctor", help="check local files for sensitive patterns")
+    doctor.add_argument("dir", nargs="?", type=Path, default=Path("."))
+
+    args = parser.parse_args()
+    try:
+        if args.command == "init":
+            for path, created in initialize(args.dir):
+                print("{} {}".format("created" if created else "kept", path.as_posix()))
+        elif args.command == "task-card":
+            print(render_task_card(args.example), end="")
+        else:
+            findings = check_local_files(args.dir)
+            for finding in findings:
+                print(finding)
+            if findings:
+                return 1
+            print("doctor: no sensitive patterns found in scanned text files")
+    except (OSError, UnicodeError) as error:
+        print("tri-agent: {}".format(error), file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
